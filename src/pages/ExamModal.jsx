@@ -10,6 +10,7 @@ function ExamModal({ quizs, closeModal }) {
 
   const [socket, setSocket] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [times, setTimes] = useState(0);
   const [answers, setAnswers] = useState([]);
 
   // 🔹 Socket ulanadi
@@ -22,15 +23,28 @@ function ExamModal({ quizs, closeModal }) {
     setSocket(newSocket);
     console.log("🟢 Student connected:", newSocket.id);
 
+    setTimes(60 * quizs.length);
     return () => {
       newSocket.disconnect();
       console.log("🔴 Student disconnected");
     };
   }, [roomId, studentId, name]);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setTimes((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
 
+    return () => clearInterval(timer);
+  }, []);
   // 🔹 Javob tanlash
   const handleAnswer = (selectedAnswer) => {
-    const currentQuestion = quizs.qustions[currentIndex];
+    const currentQuestion = quizs[currentIndex];
 
     const updatedAnswers = [
       {
@@ -51,7 +65,7 @@ function ExamModal({ quizs, closeModal }) {
     });
 
     // 🔹 Keyingi savolga o‘tish yoki testni yakunlash
-    const isLastQuestion = currentIndex + 1 === quizs.qustions.length;
+    const isLastQuestion = currentIndex + 1 === quizs.length;
 
     if (isLastQuestion) {
       console.log("📘 Test yakunlandi:", updatedAnswers);
@@ -60,19 +74,34 @@ function ExamModal({ quizs, closeModal }) {
       setCurrentIndex(currentIndex + 1);
     }
   };
+  useEffect(() => {
+    if (!socket) return;
 
-  const currentQuestion = quizs.qustions[currentIndex];
+    socket.on("room-closed", (data) => {
+      closeModal();
+      localStorage.clear();
+    });
+
+    return () => {
+      socket.off("room-closed"); // cleanup
+    };
+  }, [socket]);
+  const currentQuestion = quizs[currentIndex];
+  const minutes = Math.floor(times / 60);
+  const seconds = times % 60;
   return (
     <div className="fixed inset-0 flex justify-center items-center bg-white z-50">
       {!currentQuestion && <p>Savollar xali yuklanmadi</p>}
-      <div className="bg-white text-black rounded-2xl p-8 w-[700px] ">
+      <div className="bg-white text-black  rounded-2xl p-8 w-[1000px] ">
         {/* 🔹 Sarlavha */}
         {currentQuestion && (
-          <div>
-            <h1 className="bg-black text-white text-3xl shadow-lg font-bold py-4 rounded-xl mb-40 text-center">
+          <div className="flex-col flex items-center">
+            <h1 className="bg-black text-white text-3xl  shadow-lg font-bold py-4 px-30 rounded-4xl mb-40 text-center">
               Tug‘ri javobni tanlang
             </h1>
-
+            <div className="bg-black mb-4 p-5 text-white flex justify-center w-90 rounded-2xl text-2xl">
+              Sizda qolgan vaqit, {minutes}:{seconds}
+            </div>
             {/* 🔹 Savol */}
             <h2 className="text-2xl font-semibold shadow-lg bg-gray-100 p-4 rounded-xl mb-30 text-center">
               {currentQuestion.title}
@@ -93,7 +122,7 @@ function ExamModal({ quizs, closeModal }) {
 
             {/* 🔹 Progress */}
             <div className="text-center text-gray-600 mt-6">
-              Savol {currentIndex + 1} / {quizs.qustions.length}
+              Savol {currentIndex + 1} / {quizs.length}
             </div>
           </div>
         )}

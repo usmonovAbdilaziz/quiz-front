@@ -84,7 +84,7 @@ export function Test() {
       roomId: code,
       quizId,
       teacherId,
-      
+      endTime: timeLeft,
     });
 
     setIsStarted(true);

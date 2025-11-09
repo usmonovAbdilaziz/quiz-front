@@ -33,7 +33,6 @@ function ExamRoom() {
     // 🔹 Test boshlandi
     newSocket.on("quiz-started", ({ quiz }) => {
       console.log("📘 Test boshlandi:", quiz);
-
       localStorage.setItem("quizId", quiz.id);
       setResult({ name, testId: quiz.id, questions: [] });
     });
@@ -64,14 +63,15 @@ function ExamRoom() {
     // 🔹 Result yaratilganda
     const handleResultCreated = (data) => {
       console.log("✅ Result created:", data);
-      setQuiz(data);
+      setQuiz(data.questions);
       setShowExamModal(true);
     };
+   
 
     // 🔹 Result saqlanganda
     const handleResultSaved = ({ result }) => {
       console.log(result);
-      
+
       localStorage.setItem("resultId", result.data.id);
       console.log("💾 Result ID saqlandi:", result.data.id);
     };
